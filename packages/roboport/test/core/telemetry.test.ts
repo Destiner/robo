@@ -15,6 +15,7 @@ import {
   Tool,
   type ModelStreamEvent,
   type SearchHit,
+  type UserContent,
 } from '@/core';
 
 // A model that asks for one tool call, then replies with text — exercising a
@@ -67,7 +68,7 @@ function parentSpanId(span: ReadableSpan): string | undefined {
   return span.parentSpanContext?.spanId;
 }
 
-async function runTurn(): Promise<ReadableSpan[]> {
+async function runTurn(prompt: UserContent = 'hi'): Promise<ReadableSpan[]> {
   const agent = new Agent({
     model: new ToolCallingModel(),
     system: 'sys',
@@ -75,7 +76,7 @@ async function runTurn(): Promise<ReadableSpan[]> {
     skills: [],
   });
   const session = agent.session();
-  await session.send('hi');
+  await session.send(prompt);
   await session.close();
   return exporter.getFinishedSpans();
 }
@@ -118,6 +119,24 @@ describe('telemetry', () => {
     const turnId = turn.spanContext().spanId;
     for (const child of [...named('chat.model'), ...named('tool.execute')]) {
       expect(parentSpanId(child)).toBe(turnId);
+    }
+  });
+
+  test('captures image metadata but not bytes when prompt tracing is enabled', async () => {
+    const key = 'OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT';
+    const prior = process.env[key];
+    process.env[key] = 'true';
+    try {
+      const spans = await runTurn([
+        { type: 'image', mimeType: 'image/png', data: 'iVBORw==' },
+      ]);
+      const model = spans.find((s) => s.name === 'chat.model')!;
+      const prompt = String(model.attributes['roboport.prompt.content']);
+      expect(prompt).toContain('image/png');
+      expect(prompt).not.toContain('iVBORw==');
+    } finally {
+      if (prior === undefined) delete process.env[key];
+      else process.env[key] = prior;
     }
   });
 

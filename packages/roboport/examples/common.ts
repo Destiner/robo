@@ -9,7 +9,9 @@ function logMessages(messages: Message[]): void {
         const text =
           typeof message.content === 'string'
             ? message.content
-            : message.content.map((part) => part.text).join('');
+            : message.content
+                .map((part) => (part.type === 'image' ? '[image]' : part.text))
+                .join('');
         console.log(`[user] ${text}`);
         break;
       }

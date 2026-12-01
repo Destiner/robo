@@ -60,6 +60,16 @@ The processor does not start polling or register a webhook. It uses the same con
 
 One processor serializes turns within a conversation. Your queue owns ordering across processes, retries, and deduplication. A failure can happen **after** a Telegram reply or tool side effect, so replay does not guarantee exactly-once delivery.
 
+## Telegram images
+
+With a vision-capable model, users can send a photo with or without a caption. They can also send a JPEG, PNG, WebP, or GIF as a file if Telegram supplies its image MIME type. This works with polling, webhooks, and queued updates; no download code is needed in your app.
+
+Roboport downloads one rendition per photo (the highest resolution within 5 MiB) and sends its bytes to the model, not the bot-token-bearing [Telegram file URL](https://core.telegram.org/bots/api#getfile). Each album item is a separate Telegram message and turn. File or format failures follow the usual turn error path.
+
+The caption is available as `message.text` (empty for a photo alone). Attachments are added **after** `authorize` and `prompt`: returning `null` skips the turn without downloading anything; returning a custom string keeps the image. If your prompt hook currently skips all empty text, allow `message.raw.photo` or image documents through for captionless uploads. Command filters match the caption when present.
+
+Image bytes are stored inline in the conversation history and resent when that history is used as context. Set your store retention and `context` window accordingly.
+
 ## Inbound messages
 
 Each inbound message is provider-agnostic data:
@@ -89,7 +99,7 @@ interface ReplyContext {
 
 `text` is filled in even when the parent was a rich message. Those carry no `text` of their own — the content is a block tree — so it is flattened back to plain text, which matters because replying to one of the agent's own replies is the common case.
 
-By default `serve` prompts the agent with `message.text` alone, so a reply reaches the model with no idea what it points at. Use the `prompt` seam to fold the context in:
+By default `serve` prompts the agent with the current message's text and any images, not the quoted parent. Use the `prompt` seam to fold the context in:
 
 ```ts
 serve(agent, channel, {
@@ -102,7 +112,7 @@ serve(agent, channel, {
 });
 ```
 
-Whatever `prompt` returns is what gets persisted to the conversation store, so the transcript records what the model actually saw.
+The resulting prompt, including any attached images, is persisted to the conversation store, so the transcript records what the model actually saw.
 
 ## Custom channel
 

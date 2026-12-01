@@ -39,6 +39,12 @@ interface RichMessageContent {
   blocks?: unknown[];
 }
 
+interface TelegramFile {
+  file_id: string;
+  file_unique_id: string;
+  file_size?: number;
+}
+
 interface TelegramMessage {
   message_id: number;
   message_thread_id?: number;
@@ -47,6 +53,8 @@ interface TelegramMessage {
   date: number;
   text?: string;
   caption?: string;
+  photo?: (TelegramFile & { width: number; height: number })[];
+  document?: TelegramFile & { file_name?: string; mime_type?: string };
   // Present instead of `text` when the message was sent with sendRichMessage.
   rich_message?: RichMessageContent;
   // The replied-to message, delivered inline with the update. Telegram does not
@@ -192,7 +200,7 @@ function matchesCommand(
   commands: string[],
   botUsername?: string,
 ): boolean {
-  const text = message.text;
+  const text = message.text ?? message.caption;
   if (!text || !text.startsWith('/')) return false;
   // "/cmd@botname args" -> name="cmd", target="botname"
   const token = text.slice(1).split(/\s/, 1)[0] ?? '';
@@ -364,7 +372,11 @@ class TelegramClient {
             body: JSON.stringify(params),
             ...(signal ? { signal } : {}),
           },
-        );
+        ).catch(() => {
+          signal?.throwIfAborted();
+          // Network errors can include the URL, which contains the bot token.
+          throw new Error(`Telegram ${method} request failed`);
+        });
         const data = (await response.json()) as TelegramApiResponse<T>;
         if (!data.ok) {
           throw new Error(
@@ -374,6 +386,50 @@ class TelegramClient {
         return data.result as T;
       },
     );
+  }
+
+  async downloadFile(fileId: string, maxBytes: number): Promise<Buffer> {
+    if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0)
+      throw new Error('Invalid Telegram download size limit');
+    const file = await this.call<{ file_path?: string; file_size?: number }>(
+      'getFile',
+      { file_id: fileId },
+    );
+    if (!file.file_path)
+      throw new Error('Telegram getFile returned no file path');
+    function tooLarge(): Error {
+      return new Error(`Telegram file exceeds the ${maxBytes}-byte limit`);
+    }
+    if ((file.file_size ?? 0) > maxBytes) throw tooLarge();
+    const response = await fetch(
+      `${this.baseUrl}/file/bot${this.token}/${file.file_path}`,
+      { redirect: 'error' },
+    ).catch(() => {
+      throw new Error('Telegram file download failed');
+    });
+    if (!response.ok || !response.body)
+      throw new Error(`Telegram file download failed (${response.status})`);
+    const reader = response.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read().catch(() => {
+          throw new Error('Telegram file download interrupted');
+        });
+        if (done) break;
+        size += value.length;
+        if (size > maxBytes) {
+          await reader.cancel();
+          throw tooLarge();
+        }
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    if (!size) throw new Error('Telegram file is empty');
+    return Buffer.concat(chunks, size);
   }
 
   getMe(): Promise<TelegramUser> {

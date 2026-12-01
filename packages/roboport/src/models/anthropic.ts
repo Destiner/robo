@@ -57,6 +57,10 @@ const ADAPTIVE_EFFORTS: Record<
 type AnthropicWireContent =
   | { type: 'text'; text: string }
   | {
+      type: 'image';
+      source: { type: 'base64'; media_type: string; data: string };
+    }
+  | {
       type: 'thinking';
       thinking: string;
       signature: string;
@@ -152,7 +156,18 @@ function toWire(messages: Message[]): {
       const content: AnthropicWireContent[] =
         typeof msg.content === 'string'
           ? [{ type: 'text', text: msg.content }]
-          : msg.content.map((part) => ({ type: 'text', text: part.text }));
+          : msg.content.map((part) =>
+              part.type === 'text'
+                ? part
+                : {
+                    type: 'image',
+                    source: {
+                      type: 'base64',
+                      media_type: part.mimeType,
+                      data: part.data,
+                    },
+                  },
+            );
       wireMessages.push({ role: 'user', content });
       continue;
     }

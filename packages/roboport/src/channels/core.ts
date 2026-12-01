@@ -1,4 +1,4 @@
-import type { Turn } from '@/core';
+import type { ImagePart, Turn } from '@/core';
 import type { MaybePromise, Unsub } from '@/triggers/core';
 
 // The message an inbound message replies to, when the transport delivers it
@@ -36,6 +36,8 @@ interface Conversation {
   conversationId: string;
   send(text: string): Promise<void>;
   thinking?(): () => void;
+  // Resolve attachments on this delivery after authorization and prompt filtering.
+  loadImages?(): Promise<ImagePart[]>;
 }
 
 type ChannelHandler<In extends InboundMessage, Conv extends Conversation> = (

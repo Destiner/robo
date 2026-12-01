@@ -1,5 +1,14 @@
 type TextPart = { type: 'text'; text: string };
 
+// Raw base64, without a data URL prefix. Safe to round-trip in JSON history.
+type ImagePart = {
+  type: 'image';
+  mimeType: 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif';
+  data: string;
+};
+
+type UserContent = string | (TextPart | ImagePart)[];
+
 // Models that emit extended reasoning return thinking blocks alongside text and
 // tool calls. Anthropic requires these to be echoed back verbatim when the
 // turn that produced them used a tool, so we keep the opaque signature/redacted
@@ -27,8 +36,16 @@ type ToolResultPart = {
 
 type Message =
   | { role: 'system'; content: string }
-  | { role: 'user'; content: string | TextPart[] }
+  | { role: 'user'; content: UserContent }
   | { role: 'assistant'; content: (TextPart | ThinkingPart | ToolCallPart)[] }
   | { role: 'tool'; content: ToolResultPart[] };
 
-export type { TextPart, ThinkingPart, ToolCallPart, ToolResultPart, Message };
+export type {
+  ImagePart,
+  UserContent,
+  TextPart,
+  ThinkingPart,
+  ToolCallPart,
+  ToolResultPart,
+  Message,
+};

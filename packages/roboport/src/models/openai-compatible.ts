@@ -6,6 +6,8 @@ import {
   type StopReason,
   type ThinkingLevel,
   type ThinkingPart,
+  type UserContent,
+  type TextPart,
 } from '@/core';
 import { readSse } from '@/core/stream';
 
@@ -23,7 +25,12 @@ interface OpenAIAssistantWireMessage {
 
 type OpenAIWireMessage =
   | { role: 'system'; content: string }
-  | { role: 'user'; content: string }
+  | {
+      role: 'user';
+      content:
+        | string
+        | (TextPart | { type: 'image_url'; image_url: { url: string } })[];
+    }
   | OpenAIAssistantWireMessage
   | { role: 'tool'; tool_call_id: string; content: string };
 
@@ -74,6 +81,14 @@ interface ToolCallBuilder {
   id: string;
   name: string;
   argsBuffer: string;
+}
+
+// Keep the historical newline-joined representation for text-only prompts.
+function openAIUserContent(content: UserContent): UserContent {
+  if (typeof content === 'string') return content;
+  return content.every((part) => part.type === 'text')
+    ? content.map((part) => part.text).join('\n')
+    : content;
 }
 
 function serializeToolOutput(output: unknown): string {
@@ -300,11 +315,23 @@ abstract class OpenAICompatible extends Model {
       }
 
       if (msg.role === 'user') {
-        const content =
-          typeof msg.content === 'string'
-            ? msg.content
-            : msg.content.map((part) => part.text).join('\n');
-        wire.push({ role: 'user', content });
+        const content = openAIUserContent(msg.content);
+        wire.push({
+          role: 'user',
+          content:
+            typeof content === 'string'
+              ? content
+              : content.map((part) =>
+                  part.type === 'text'
+                    ? part
+                    : {
+                        type: 'image_url',
+                        image_url: {
+                          url: `data:${part.mimeType};base64,${part.data}`,
+                        },
+                      },
+                ),
+        });
         continue;
       }
 
@@ -385,6 +412,7 @@ abstract class OpenAICompatible extends Model {
 }
 
 export {
+  openAIUserContent,
   OpenAICompatible,
   type ChatCompletionsDelta,
   type OpenAIAssistantWireMessage,

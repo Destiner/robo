@@ -1,4 +1,4 @@
-import type { Agent } from '@/core';
+import type { Agent, ImagePart } from '@/core';
 import type { MaybePromise, Unsub } from '@/triggers/core';
 import {
   matchesCommand,
@@ -55,6 +55,7 @@ interface TelegramChannel extends Channel<
   client: TelegramClient;
 }
 
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const TYPING_INTERVAL_MS = 4000;
 const POLL_TIMEOUT_SECONDS = 25;
 const POLL_BACKOFF_MS = 1000;
@@ -125,6 +126,35 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function imageLoader(
+  client: TelegramClient,
+  message: TelegramMessage,
+): Conversation['loadImages'] {
+  // Photo sizes are alternate renditions of the same image, not an album.
+  const photo = message.photo
+    ?.filter((p) => (p.file_size ?? 0) <= MAX_IMAGE_BYTES)
+    .sort((a, b) => b.width * b.height - a.width * a.height)[0];
+  const file = photo ?? message.photo?.[0] ?? message.document;
+  const mimeType = message.photo?.length
+    ? 'image/jpeg'
+    : message.document?.mime_type;
+  if (!file || !mimeType?.startsWith('image/')) return undefined;
+  return async (): Promise<ImagePart[]> => {
+    if (
+      mimeType !== 'image/jpeg' &&
+      mimeType !== 'image/png' &&
+      mimeType !== 'image/webp' &&
+      mimeType !== 'image/gif'
+    ) {
+      throw new Error('Unsupported Telegram image format');
+    }
+    if ((file.file_size ?? 0) > MAX_IMAGE_BYTES)
+      throw new Error('Telegram image exceeds 5 MiB');
+    const data = await client.downloadFile(file.file_id, MAX_IMAGE_BYTES);
+    return [{ type: 'image', mimeType, data: data.toString('base64') }];
+  };
+}
+
 function conversationFor(
   client: TelegramClient,
   message: TelegramMessage,
@@ -135,6 +165,7 @@ function conversationFor(
     conversationId: conversationKey(message),
     chatId,
     client,
+    loadImages: imageLoader(client, message),
     // Default replies/drafts to the originating topic; caller opts win.
     send: async (
       text: string,
