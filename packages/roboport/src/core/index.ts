@@ -1,6 +1,8 @@
 import { Agent } from './agent';
 import type { McpClient } from './mcp';
 import type {
+  ImagePart,
+  UserContent,
   Message,
   TextPart,
   ThinkingPart,
@@ -34,6 +36,8 @@ export {
   type CreateMessageResponse,
   type LiteralUnion,
   type McpClient,
+  type ImagePart,
+  type UserContent,
   type Message,
   type ModelStreamEvent,
   type SearchHit,

@@ -238,7 +238,7 @@ class Agent {
         const turn = new Turn(async (turnCtx) => {
           try {
             const ready = await ensureReady();
-            state.messages.push(toUserMessage(prompt));
+            state.messages.push({ role: 'user', content: prompt });
             await runAgentLoop({
               model: this.model,
               state,
@@ -272,11 +272,6 @@ class Agent {
 
     return new Session(internals, state);
   }
-}
-
-function toUserMessage(prompt: string | TextPart[]): Message {
-  if (typeof prompt === 'string') return { role: 'user', content: prompt };
-  return { role: 'user', content: prompt };
 }
 
 interface AgentLoopArgs {
@@ -429,7 +424,7 @@ async function runAgentLoopBody({
       // reply is not appended until after the span ends below.
       modelSpan.setAttribute(
         telemetry.ATTR.promptContent,
-        JSON.stringify(state.messages),
+        promptForTrace(state.messages),
       );
       modelSpan.setAttribute(
         telemetry.ATTR.completionContent,
@@ -480,6 +475,21 @@ async function runAgentLoopBody({
 function modelNameOf(model: Model): string | undefined {
   const name = (model as { modelName?: unknown }).modelName;
   return typeof name === 'string' ? name : undefined;
+}
+
+function promptForTrace(messages: Message[]): string {
+  return JSON.stringify(
+    messages.map((message) => {
+      if (message.role !== 'user' || typeof message.content === 'string')
+        return message;
+      const content = message.content.map((part) =>
+        part.type === 'image'
+          ? { type: part.type, mimeType: part.mimeType }
+          : part,
+      );
+      return { role: message.role, content };
+    }),
+  );
 }
 
 function assistantText(

@@ -1,4 +1,4 @@
-import type { Message, TextPart } from './message';
+import type { Message, UserContent } from './message';
 
 // User-facing event stream for a single turn. Token-level deltas (`text-delta`,
 // `thinking-delta`) arrive as the model emits them; the matching completion
@@ -138,7 +138,7 @@ class Turn implements AsyncIterable<TurnEvent>, PromiseLike<Message[]> {
 }
 
 interface SessionInternals {
-  send(prompt: string | TextPart[]): Turn;
+  send(prompt: UserContent): Turn;
   close(): Promise<void>;
 }
 
@@ -155,7 +155,7 @@ class Session implements AsyncDisposable {
     return this.state.messages;
   }
 
-  send(prompt: string | TextPart[]): Turn {
+  send(prompt: UserContent): Turn {
     return this.internals.send(prompt);
   }
 

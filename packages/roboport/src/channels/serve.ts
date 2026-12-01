@@ -1,4 +1,10 @@
-import { Agent, Session, type Message, type TextPart, type Turn } from '@/core';
+import {
+  Agent,
+  Session,
+  type Message,
+  type UserContent,
+  type Turn,
+} from '@/core';
 import { telemetry } from '@/core/telemetry';
 
 import type { Channel, Conversation, InboundMessage, Relay } from './core';
@@ -8,7 +14,7 @@ interface ServeOptions<In extends InboundMessage, Conv extends Conversation> {
   conversation?: (message: In) => string;
   authorize?: (message: In, conversation: Conv) => boolean | Promise<boolean>;
   systemExtension?: (message: In) => string | Promise<string>;
-  prompt?: (message: In) => string | TextPart[] | null;
+  prompt?: (message: In) => UserContent | null;
   context?: (stored: Message[], message: In) => Message[] | Promise<Message[]>;
   relay?: Relay<In, Conv>;
   store?: ConversationStore;
@@ -24,8 +30,14 @@ interface ChannelRuntime {
   handle(req: Request): Promise<Response>;
 }
 
-function toUserMessage(prompt: string | TextPart[]): Message {
-  return { role: 'user', content: prompt };
+async function withImages(
+  prompt: UserContent,
+  conversation: Conversation,
+): Promise<UserContent> {
+  const images = await conversation.loadImages?.();
+  if (!images?.length) return prompt;
+  if (typeof prompt !== 'string') return [...prompt, ...images];
+  return prompt ? [{ type: 'text', text: prompt }, ...images] : images;
 }
 
 // The messages a turn added on top of the seed: everything after the prepended
@@ -125,6 +137,7 @@ function createTurnHandler<
         : message.text;
       if (promptValue === null) return;
 
+      const content = await withImages(promptValue, conversation);
       const stored = (await store.load(id)) ?? [];
       const seed = options.context
         ? await options.context(stored, message)
@@ -138,9 +151,9 @@ function createTurnHandler<
       const session = agent.session({ messages: seed, systemExtension });
       try {
         // Persist the user turn before running, so a mid-turn crash still records it.
-        await store.append(id, toUserMessage(promptValue));
+        await store.append(id, { role: 'user', content });
         stopThinking = conversation.thinking?.();
-        const turn = session.send(promptValue);
+        const turn = session.send(content);
         await relay(turn, conversation, message);
         // Custom relays need not consume the event stream. Await the model result
         // before persisting or closing an externally scheduled turn.

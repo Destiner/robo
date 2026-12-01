@@ -13,7 +13,7 @@ import { readSse } from '@/core/stream';
 import { env } from '@/env';
 
 import { OpenAICodexAuth } from './openai-codex-auth';
-import { OpenAICompatible } from './openai-compatible';
+import { OpenAICompatible, openAIUserContent } from './openai-compatible';
 
 const OPENAI_MODELS = [
   'gpt-5.5',
@@ -44,7 +44,13 @@ type OpenAIOptions = {
 };
 
 type ResponsesInputItem =
-  | { role: 'user'; content: { type: 'input_text'; text: string }[] }
+  | {
+      role: 'user';
+      content: (
+        | { type: 'input_text'; text: string }
+        | { type: 'input_image'; image_url: string; detail: 'auto' }
+      )[];
+    }
   | {
       type: 'message';
       role: 'assistant';
@@ -162,11 +168,22 @@ function responsesMessageInput(messages: Message[]): {
     }
 
     if (msg.role === 'user') {
-      const text =
-        typeof msg.content === 'string'
-          ? msg.content
-          : msg.content.map((part) => part.text).join('\n');
-      input.push({ role: 'user', content: [{ type: 'input_text', text }] });
+      const content = openAIUserContent(msg.content);
+      input.push({
+        role: 'user',
+        content:
+          typeof content === 'string'
+            ? [{ type: 'input_text', text: content }]
+            : content.map((part) =>
+                part.type === 'text'
+                  ? { type: 'input_text', text: part.text }
+                  : {
+                      type: 'input_image',
+                      image_url: `data:${part.mimeType};base64,${part.data}`,
+                      detail: 'auto',
+                    },
+              ),
+      });
       continue;
     }
 

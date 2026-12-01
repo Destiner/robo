@@ -21,6 +21,8 @@ import {
   type ToolRegistry,
   type ToolResultPart,
   type TurnEvent,
+  type UserContent,
+  type ImagePart,
 } from './core';
 
 export {
@@ -46,4 +48,6 @@ export {
   type ToolRegistry,
   type ToolResultPart,
   type TurnEvent,
+  type UserContent,
+  type ImagePart,
 };

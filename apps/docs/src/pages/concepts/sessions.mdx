@@ -16,6 +16,15 @@ for await (const event of session.send('Summarise the branch.')) {
 const messages = await session.send('Now write a PR description.');
 ```
 
+With a vision-capable model, pass an array of text and image parts to send a photo. `data` is raw base64, without a data URL prefix. A single image part without text works too.
+
+```ts
+await session.send([
+  { type: 'text', text: 'What does this sign say?' },
+  { type: 'image', mimeType: 'image/jpeg', data: jpegBytes.toString('base64') },
+]);
+```
+
 Resume a prior conversation by passing its message history:
 
 ```ts

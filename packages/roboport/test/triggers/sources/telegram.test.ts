@@ -163,6 +163,32 @@ describe('TelegramClient', () => {
     spyOn(globalThis, 'fetch').mockRestore();
   });
 
+  test('bounds the downloaded bytes even when getFile omitted the size', async () => {
+    spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        Response.json({ ok: true, result: { file_path: 'photos/a.jpg' } }),
+      )
+      .mockResolvedValueOnce(new Response(Uint8Array.of(1, 2, 3)));
+    await expect(
+      new TelegramClient('token').downloadFile('id', 2),
+    ).rejects.toThrow('limit');
+  });
+
+  test('does not propagate a credential-bearing file URL on network failure', async () => {
+    spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        Response.json({ ok: true, result: { file_path: 'photos/a.jpg' } }),
+      )
+      .mockRejectedValueOnce(
+        new Error(
+          'fetch failed at https://api.telegram.org/file/bottest-token/photos/a.jpg',
+        ),
+      );
+    await expect(
+      new TelegramClient('test-token').downloadFile('id', 2),
+    ).rejects.toThrow(/^Telegram file download failed$/);
+  });
+
   test('sendMessage issues one API call per chunk', async () => {
     const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(
       (async () =>
