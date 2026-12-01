@@ -1,5 +1,11 @@
 # roboport
 
+## 0.10.0
+
+### Minor Changes
+
+- [#87](https://github.com/Destiner/robo/pull/87) [`8e44524`](https://github.com/Destiner/robo/commit/8e44524714d70b2e22dddde981f2710f63bd28a5) Thanks [@Destiner](https://github.com/Destiner)! - Accept image parts in user messages and automatically pass Telegram photos and supported image documents to vision-capable models, with or without captions.
+
 ## 0.9.2
 
 ### Patch Changes
