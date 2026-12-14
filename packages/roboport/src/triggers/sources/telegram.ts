@@ -393,7 +393,9 @@ class TelegramClient {
       throw new Error('Invalid Telegram download size limit');
     const file = await this.call<{ file_path?: string; file_size?: number }>(
       'getFile',
-      { file_id: fileId },
+      {
+        file_id: fileId,
+      },
     );
     if (!file.file_path)
       throw new Error('Telegram getFile returned no file path');
@@ -403,7 +405,9 @@ class TelegramClient {
     if ((file.file_size ?? 0) > maxBytes) throw tooLarge();
     const response = await fetch(
       `${this.baseUrl}/file/bot${this.token}/${file.file_path}`,
-      { redirect: 'error' },
+      {
+        redirect: 'error',
+      },
     ).catch(() => {
       throw new Error('Telegram file download failed');
     });

@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "singleQuote": true,
+  "printWidth": 80,
+  "singleAttributePerLine": true,
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "**/pages.gen.ts",
+    "**/dist/**",
+    "**/.vocs/**",
+    "**/node_modules/**",
+    "bun.lock",
+    "**/*.md",
+    "**/*.mdx",
+    "**/*.yaml",
+    "**/*.yml",
+    "**/*.css",
+    "**/*.html",
+    "**/*.toml"
+  ]
+}

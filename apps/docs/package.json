@@ -7,10 +7,12 @@
     "dev": "vocs dev",
     "build": "vocs build",
     "preview": "vocs preview",
-    "check": "bun run check:prettier && bun run check:eslint",
-    "check:prettier": "prettier -c \"**/*.{json,js,ts,tsx}\" --ignore-path ../../.prettierignore",
-    "check:eslint": "eslint \"**/*.{js,ts,tsx}\"",
-    "typecheck": "tsc --noEmit"
+    "check": "bun run lint && bun run format:check",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --config ../../.oxlintrc.json --no-ignore=vcs --max-warnings=0 .",
+    "lint:fix": "bun run lint --fix",
+    "format": "oxfmt --config ../../.oxfmtrc.json --no-ignore=vcs --write .",
+    "format:check": "oxfmt --config ../../.oxfmtrc.json --no-ignore=vcs --check ."
   },
   "dependencies": {
     "react": "^19.2.0",

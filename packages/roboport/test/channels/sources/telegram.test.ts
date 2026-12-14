@@ -210,7 +210,9 @@ describe('TelegramConversation', () => {
       body = JSON.parse(init.body as string) as Record<string, unknown>;
       return new Response(
         JSON.stringify({ ok: true, result: { message_id: 2 } }),
-        { headers: { 'content-type': 'application/json' } },
+        {
+          headers: { 'content-type': 'application/json' },
+        },
       );
     }) as never);
 
@@ -233,7 +235,9 @@ describe('TelegramConversation', () => {
       body = JSON.parse(init.body as string) as Record<string, unknown>;
       return new Response(
         JSON.stringify({ ok: true, result: { message_id: 2 } }),
-        { headers: { 'content-type': 'application/json' } },
+        {
+          headers: { 'content-type': 'application/json' },
+        },
       );
     }) as never);
 
