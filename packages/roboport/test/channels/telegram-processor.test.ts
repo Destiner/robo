@@ -138,7 +138,10 @@ describe('createTelegramUpdateProcessor', () => {
     const processUpdate = createTelegramUpdateProcessor(
       stubAgent(model),
       config,
-      { store, prompt },
+      {
+        store,
+        prompt,
+      },
     );
     await processUpdate(JSON.parse(serialized) as TelegramUpdate);
 
@@ -265,7 +268,10 @@ describe('createTelegramUpdateProcessor', () => {
     const processUpdate = createTelegramUpdateProcessor(
       stubAgent(model),
       config,
-      { store, onError },
+      {
+        store,
+        onError,
+      },
     );
     telegram.fetch.mockResolvedValueOnce(
       Response.json({ ok: false, description: 'file unavailable' }),

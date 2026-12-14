@@ -310,7 +310,9 @@ describe('TelegramClient', () => {
       body = JSON.parse(init.body as string) as Record<string, unknown>;
       return new Response(
         JSON.stringify({ ok: true, result: { message_id: 1 } }),
-        { headers: { 'content-type': 'application/json' } },
+        {
+          headers: { 'content-type': 'application/json' },
+        },
       );
     }) as never);
 
@@ -434,7 +436,10 @@ describe('TelegramClient', () => {
       (async () =>
         new Response(
           JSON.stringify({ ok: false, description: 'chat not found' }),
-          { status: 400, headers: { 'content-type': 'application/json' } },
+          {
+            status: 400,
+            headers: { 'content-type': 'application/json' },
+          },
         )) as never,
     );
 

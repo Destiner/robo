@@ -36,16 +36,18 @@
     "./triggers": "./src/triggers/index.ts"
   },
   "scripts": {
-    "check": "bun run check:prettier && bun run check:eslint",
-    "check:prettier": "prettier -c \"**/*.{json,js,ts}\"",
-    "check:eslint": "eslint \"**/*.{js,ts}\"",
+    "check": "bun run lint && bun run format:check",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
     "build": "rm -rf dist && bun run build:js && bun run build:types && bun run build:manifest",
     "build:js": "bun scripts/build-js.ts",
     "build:types": "tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json --resolve-full-paths",
     "build:manifest": "bun scripts/build-manifest.ts",
-    "dist:pack": "bun run build && cd dist && bun pm pack --destination .."
+    "dist:pack": "bun run build && cd dist && bun pm pack --destination ..",
+    "lint": "oxlint --config ../../.oxlintrc.json --no-ignore=vcs --max-warnings=0 .",
+    "lint:fix": "bun run lint --fix",
+    "format": "oxfmt --config ../../.oxfmtrc.json --no-ignore=vcs --write .",
+    "format:check": "oxfmt --config ../../.oxfmtrc.json --no-ignore=vcs --check ."
   },
   "dependencies": {
     "@opentelemetry/api": "^1.9.0"

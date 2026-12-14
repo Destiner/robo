@@ -5,7 +5,8 @@ Minimal TypeScript framework for building LLM agents.
 ## Commands
 
 - `bun install` - Install dependencies
-- `bun run check` - Prettier + ESLint
+- `bun run check` - Oxlint + Oxfmt (zero warnings)
+- `bun run lint:fix` / `bun run format` - Fix lint / formatting
 - `bun run typecheck`
 - `bun --filter roboport build` - Build the framework package into `dist`
 - `bun --filter roboport test` - Run the framework package unit tests
@@ -17,7 +18,8 @@ Minimal TypeScript framework for building LLM agents.
 
 - TypeScript 6
 - Schemas: Zod 4
-- Lint: ESLint
+- Lint: standalone Oxlint; formatting: Oxfmt
+- Oxlint preserves explicit return types, declaration-style functions, and supported import restrictions. Oxlint has no equivalents for import-x/no-unused-modules (unused exports), import-x/order, or import-x/no-extraneous-dependencies; dependency declarations and import grouping/order require review. TypeScript still checks import resolution and exported names.
 
 ## Structure
 
